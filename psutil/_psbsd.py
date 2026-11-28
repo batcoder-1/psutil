@@ -314,13 +314,13 @@ if FREEBSD:
             secsleft = minsleft * 60
         return ntp.sbattery(percent, secsleft, power_plugged)
 
-    def sensors_temperatures():
+    def sensors_temperatures(*,thresholds=True):
         """Return CPU cores temperatures if available, else an empty dict."""
         ret = defaultdict(list)
         num_cpus = cpu_count_logical()
         for cpu in range(num_cpus):
             try:
-                current, high = _psutil.sensors_cpu_temperature(cpu)
+                current, high = _psutil.sensors_cpu_temperature(cpu,thresholds)
                 if high <= 0:
                     high = None
                 name = f"Core {cpu}"

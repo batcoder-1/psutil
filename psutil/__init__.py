@@ -2706,6 +2706,8 @@ if hasattr(_psplatform, "sensors_temperatures"):
 
     def sensors_temperatures(
         fahrenheit: bool = False,
+        *,
+        thresholds: bool = True
     ) -> dict[str, list[shwtemp]]:
         """Return hardware temperatures.
 
@@ -2715,6 +2717,8 @@ if hasattr(_psplatform, "sensors_temperatures"):
 
         All temperatures are expressed in celsius unless *fahrenheit*
         is set to True.
+        If *thresholds* is False, skip reading the high and critical
+        thresholds and return None for both.
         """
 
         def convert(n):
@@ -2722,7 +2726,7 @@ if hasattr(_psplatform, "sensors_temperatures"):
                 return (float(n) * 9 / 5) + 32 if fahrenheit else n
 
         ret = collections.defaultdict(list)
-        rawdict = _psplatform.sensors_temperatures()
+        rawdict = _psplatform.sensors_temperatures(thresholds=thresholds)
 
         for name, values in rawdict.items():
             while values:

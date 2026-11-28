@@ -814,11 +814,13 @@ Network
 Sensors
 ^^^^^^^
 
-.. function:: sensors_temperatures(fahrenheit=False)
+.. function:: sensors_temperatures(fahrenheit=False, *, thresholds=True)
 
   Return hardware temperatures. Each entry represents a sensor (CPU, disk,
   etc.). Values are in Celsius unless *fahrenheit* is ``True``. If unsupported,
-  an empty dict is returned. Each entry includes:
+  an empty dict is returned. Set *thresholds* to ``False`` to skip reading
+  the high and critical thresholds. Both fields then contain ``None``.
+  Each entry includes:
 
   - :field:`label`: string label for the sensor, if available, else ``""``.
   - :field:`current`: current temperature reading (changing).

@@ -48,21 +48,25 @@ error:
 PyObject *
 psutil_sensors_cpu_temperature(PyObject *self, PyObject *args) {
     int current;
-    int tjmax;
+    int tjmax=0;
+    int thresholds=1;
     int core;
     char sensor[26];
     size_t size = sizeof(current);
 
-    if (!PyArg_ParseTuple(args, "i", &core))
+   if (!PyArg_ParseTuple(args, "i|p", &core, &thresholds))
         return NULL;
     str_format(sensor, sizeof(sensor), "dev.cpu.%d.temperature", core);
     if (psutil_sysctlbyname(sensor, &current, size) != 0)
         goto error;
 
     // Return -273 in case of failure.
-    str_format(sensor, sizeof(sensor), "dev.cpu.%d.coretemp.tjmax", core);
-    if (psutil_sysctlbyname(sensor, &tjmax, size) != 0)
-        tjmax = 0;
+    // A zero tjmax marks an unavailable or skipped threshold.
+    if (thresholds) {
+        str_format(sensor, sizeof(sensor), "dev.cpu.%d.coretemp.tjmax", core);
+        if (psutil_sysctlbyname(sensor, &tjmax, size) != 0)
+            tjmax = 0;
+    }
 
     return Py_BuildValue(
         "dd", DECIKELVIN_2_CELSIUS(current), DECIKELVIN_2_CELSIUS(tjmax)

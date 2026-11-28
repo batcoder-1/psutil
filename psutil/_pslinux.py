@@ -1315,7 +1315,7 @@ def disk_partitions(all=False):
 # =====================================================================
 
 
-def sensors_temperatures():
+def sensors_temperatures(*,thresholds=True):
     """Return hardware (CPU and others) temperatures as a dict
     including hardware name, label, current, max and critical
     temperatures.
@@ -1366,8 +1366,10 @@ def sensors_temperatures():
             # https://github.com/giampaolo/psutil/issues/1323
             continue
 
-        high = bcat(base + '_max', fallback=None)
-        critical = bcat(base + '_crit', fallback=None)
+        high=critical=None
+        if thresholds:
+            high = bcat(base + '_max', fallback=None)
+            critical = bcat(base + '_crit', fallback=None)
         label = cat(base + '_label', fallback='').strip()
 
         if high is not None:
@@ -1396,6 +1398,10 @@ def sensors_temperatures():
                 unit_name = cat(path).strip()
             except (OSError, ValueError) as err:
                 debug(err)
+                continue
+
+            if not thresholds:
+                ret[unit_name].append(('',current,None,None))
                 continue
 
             trip_paths = glob.glob(base + '/trip_point*')

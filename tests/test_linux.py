@@ -1963,6 +1963,43 @@ class TestSensorsTemperatures(LinuxTestCase):
                 assert temp.high == 40.0
                 assert temp.critical == 50.0
 
+    def test_hwmon_without_thresholds(self):
+        with mock_open_content({
+            "*/name": "name",
+            "*/temp1_label": "label",
+            "*/temp1_input": b"30000",
+            "*/temp1_max": AssertionError("unexpected high threshold read"),
+            "*/temp1_crit": AssertionError("unexpected critical threshold read"),
+        }):
+            with mock.patch(
+                'glob.glob', return_value=['/sys/class/hwmon/hwmon0/temp1']
+            ):
+                temp = psutil.sensors_temperatures(thresholds=False)['name'][0]
+                assert temp.label == 'label'
+                assert temp.current == 30.0
+                assert temp.high is None
+                assert temp.critical is None
+
+    def test_thermal_zone_without_thresholds(self):
+        zone = '/sys/class/thermal/thermal_zone0'
+
+        def glob_mock(path):
+            if path == '/sys/class/thermal/thermal_zone*':
+                return [zone]
+            if path == zone + '/trip_point*':
+                raise AssertionError("unexpected threshold lookup")
+            return []  # No hwmon sensors, so psutil uses the fallback.
+
+        with mock_open_content({
+            zone + '/temp': b'30000',
+            zone + '/type': 'cpu',
+        }):
+            with mock.patch('glob.glob', side_effect=glob_mock):
+                temp = psutil.sensors_temperatures(thresholds=False)['cpu'][0]
+                assert temp.current == 30.0
+                assert temp.high is None
+                assert temp.critical is None
+
     def test_emulate_class_thermal(self):
         files = {
             "*0_temp": b"50000",
